@@ -14,25 +14,19 @@ pub fn dbus_service_subscription() -> Subscription<Message> {
             // Register the D-Bus service with the channel sender
             let service = AppletSignalsService { tx };
             
-            match zbus::connection::Builder::session() {
-                Ok(builder) => {
-                    match builder
-                        .name("fun.wmde.StartMenu")
-                        .and_then(|b| b.serve_at("/fun/wmde/StartMenu", service))
-                        .unwrap()
-                        .build()
-                        .await
-                    {
-                        Ok(_conn) => {
-                            // Keep connection alive and listen for messages
-                            while let Some(msg) = rx.recv().await {
-                                let _ = output.send(msg).await;
-                            }
-                        }
-                        Err(e) => log::error!("Failed to setup D-Bus service: {}", e),
+            match zbus::connection::Builder::session()
+                .name("fun.wmde.StartMenu")
+                .serve_at("/fun/wmde/StartMenu", service)
+                .build()
+                .await
+            {
+                Ok(_conn) => {
+                    // Keep connection alive and listen for messages
+                    while let Some(msg) = rx.recv().await {
+                        let _ = output.send(msg).await;
                     }
                 }
-                Err(e) => log::error!("Failed to create D-Bus builder: {}", e),
+                Err(e) => log::error!("Failed to setup D-Bus service: {}", e),
             }
         })
     })
