@@ -30,6 +30,13 @@ log = { workspace = true }
 # context, AppList APP_ID) resolve to fun.wmde.* instead of the stale pop-os values.
 cosmic-settings-config = { path = "../../wmde-settings-daemon/config" }
 cosmic-app-list-config = { path = "../../wmde-applets/cosmic-app-list/cosmic-app-list-config" }
+# Launches applications as transient units of the user's service manager, as the panel's app
+# list does. From pop-os/libcosmic by git like upstream, patched to the local fork in the root
+# Cargo.toml - the same crate libcosmic's "desktop" feature already brings.
+cosmic-launch = { git = "https://github.com/pop-os/libcosmic", default-features = false, features = [
+    "systemd",
+    "tokio",
+] }
 unicode-normalization = "0.1.25"
 cached = "0.56.0"
 futures = "0.3"

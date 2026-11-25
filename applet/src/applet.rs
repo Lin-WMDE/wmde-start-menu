@@ -627,8 +627,6 @@ impl Applet {
             .filter(|arg| !arg.starts_with('%'))
             .collect::<Vec<_>>()
             .join(" ");
-        let env_vars: Vec<(String, String)> = std::env::vars().collect();
-        let app_id = Some(app.id.clone());
         let mut is_terminal = app.is_terminal;
 
         let is_flatpak = std::env::var("FLATPAK_ID").is_ok();
@@ -653,9 +651,25 @@ impl Applet {
             app_exec = format!("flatpak-spawn --host /bin/sh -l -c '{}'", app_exec);
         }
 
+        let app_id = app.id.clone();
+        let executable =
+            cosmic_launch::CustomExecutable::new(app_id.clone(), app_exec).terminal(is_terminal);
         tokio::spawn(async move {
-            cosmic::desktop::spawn_desktop_exec(app_exec, env_vars, app_id.as_deref(), is_terminal)
-                .await;
+            // A transient unit of the user's service manager, the way the panel's app list
+            // starts programs. The manager's environment is not the session's, so the menu's own
+            // goes into the unit: XDG_CURRENT_DESKTOP and whatever else the session handed the
+            // panel.
+            let launcher = cosmic_launch::Launcher::new(&executable).env_vars(std::env::vars());
+            let launched = match zbus::Connection::session().await {
+                Ok(conn) => launcher.spawn(&conn, &[] as &[String]).await,
+                Err(err) => {
+                    log::warn!("no session bus, so {app_id} starts as a plain process: {err}");
+                    launcher.spawn_detached(&[] as &[String]).await
+                }
+            };
+            if let Err(err) = launched {
+                log::error!("failed to launch {app_id}: {err}");
+            }
         });
 
         self.update_recent_applications(app);
