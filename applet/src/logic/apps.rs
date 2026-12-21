@@ -55,8 +55,25 @@ fn strip_diacritics(s: &str) -> String {
 }
 
 pub fn load_filtered_apps(filter: String) -> Vec<Arc<ApplicationEntry>> {
-    let apps = load_apps();
+    filter_apps(load_apps(), &filter)
+}
 
+/// WMDE: what Enter starts when no tile is selected: the first result for the text in the
+/// search field, nothing for a blank one. It searches again instead of taking the first tile:
+/// the results come from another thread, and right after typing the tiles can still be those of
+/// the text before.
+pub fn first_result(filter: &str) -> Option<Arc<ApplicationEntry>> {
+    first_match(load_apps(), filter)
+}
+
+fn first_match(apps: Vec<Arc<ApplicationEntry>>, filter: &str) -> Option<Arc<ApplicationEntry>> {
+    if filter.trim().is_empty() {
+        return None;
+    }
+    filter_apps(apps, filter).into_iter().next()
+}
+
+fn filter_apps(apps: Vec<Arc<ApplicationEntry>>, filter: &str) -> Vec<Arc<ApplicationEntry>> {
     // If filter is empty, return all apps unsorted
     if filter.is_empty() {
         return apps;
@@ -64,7 +81,7 @@ pub fn load_filtered_apps(filter: String) -> Vec<Arc<ApplicationEntry>> {
 
     let matcher = SkimMatcherV2::default();
     // Strip diacritics from filter to match accented characters
-    let normalized_filter = strip_diacritics(&filter);
+    let normalized_filter = strip_diacritics(filter);
 
     let mut scored: Vec<(i64, Arc<ApplicationEntry>)> = apps
         .into_iter()
@@ -108,8 +125,8 @@ pub fn load_filtered_apps(filter: String) -> Vec<Arc<ApplicationEntry>> {
         })
         .collect();
 
-    // Highest score first
-    scored.sort_unstable_by(|a, b| b.0.cmp(&a.0));
+    // Highest score first; WMDE: equal ones stay in the order of their names
+    scored.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
 
     scored.into_iter().map(|(_, app)| app).collect()
 }
@@ -231,7 +248,57 @@ pub fn is_app_in_favorites(app: &ApplicationEntry, config: &AppListConfig) -> bo
 
 #[cfg(test)]
 mod tests {
-    use super::strip_diacritics;
+    use super::{first_match, strip_diacritics};
+    use crate::model::application_entry::ApplicationEntry;
+    use std::sync::Arc;
+
+    fn app(name: &str, keywords: &[&str]) -> Arc<ApplicationEntry> {
+        Arc::new(ApplicationEntry {
+            name: name.into(),
+            generic_name: None,
+            id: name.to_lowercase(),
+            desktop_file_id: String::new(),
+            icon: None,
+            comment: None,
+            keywords: keywords.iter().map(|k| (*k).into()).collect(),
+            exec: None,
+            category: Vec::new(),
+            is_terminal: false,
+            item_id: cosmic::widget::Id::unique(),
+            desktop_actions: Vec::new(),
+        })
+    }
+
+    /// Enter with no tile selected.
+    #[test]
+    fn enter_starts_the_best_match() {
+        let apps = vec![
+            app("Activity Monitor", &["htop"]),
+            app("Files", &[]),
+            app("Htop", &["process"]),
+        ];
+        let first = |filter| first_match(apps.clone(), filter).map(|app| app.name.clone());
+        assert_eq!(first("htop").as_deref(), Some("Htop"));
+        assert_eq!(first("fil").as_deref(), Some("Files"));
+        assert_eq!(first("no such program"), None);
+    }
+
+    #[test]
+    fn enter_starts_nothing_for_a_blank_search() {
+        let apps = vec![app("Files", &[])];
+        assert!(first_match(apps.clone(), "").is_none());
+        assert!(first_match(apps, "  ").is_none());
+    }
+
+    #[test]
+    fn equal_matches_keep_the_order_of_their_names() {
+        let apps = vec![
+            app("Notes A", &[]),
+            app("Notes B", &[]),
+            app("Notes C", &[]),
+        ];
+        assert_eq!(first_match(apps, "notes").unwrap().name, "Notes A");
+    }
 
     #[test]
     fn search_folds_cyrillic_case_and_the_apostrophe() {

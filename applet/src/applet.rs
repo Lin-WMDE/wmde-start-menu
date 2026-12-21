@@ -293,10 +293,16 @@ impl Application for Applet {
             Message::SelectPreviousApp => self.select_previous_app(),
             Message::SelectNextApp => self.select_next_app(),
             Message::LaunchSelectedApplication => {
+                // WMDE: a held Enter repeats after the menu has closed.
+                if self.popup.is_none() || self.popup_type != PopupType::MainMenu {
+                    return Task::none();
+                }
+
                 if let Some(app) = self
                     .selected_item_index
                     .and_then(|index| self.available_applications.get(index))
                     .cloned()
+                    .or_else(|| crate::logic::apps::first_result(&self.search_field))
                 {
                     return self.launch_application(app, None);
                 }
