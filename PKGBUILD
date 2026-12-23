@@ -11,7 +11,8 @@ url="https://wmde.fun"
 license=('GPL-3.0-only')
 # depends: readelf NEEDED gives glibc/gcc-libs/libxkbcommon; wayland, mesa,
 # fontconfig and freetype2 are dlopen'd by libcosmic at runtime. Verify with namcap.
-depends=('glibc' 'gcc-libs' 'libxkbcommon' 'wayland' 'mesa' 'fontconfig' 'freetype2')
+# noto-fonts: the toolkit embeds no fonts, the interface is drawn with Noto Sans.
+depends=('glibc' 'gcc-libs' 'noto-fonts' 'libxkbcommon' 'wayland' 'mesa' 'fontconfig' 'freetype2')
 # makedepends: same toolchain/libs that build the fork in Docker (Dockerfile.build).
 makedepends=('rust' 'cargo' 'just' 'git' 'clang' 'lld' 'pkgconf' 'mesa' 'wayland'
              'libxkbcommon' 'fontconfig' 'freetype2' 'expat')
