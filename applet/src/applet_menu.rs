@@ -5,7 +5,7 @@ use cosmic::iced::{
     Alignment, Length,
     widget::{column, row},
 };
-use cosmic::iced::{ContentFit, Font, Limits};
+use cosmic::iced::{ContentFit, Limits};
 use cosmic::widget::text;
 use cosmic::widget::{container, menu};
 use cosmic::{Element, theme};
@@ -312,30 +312,21 @@ impl AppletMenu {
 
             let nametag_widget: Element<Message> = match &applet.config.user_widget {
                 crate::config::UserWidgetStyle::UsernamePrefered => text(&user.username)
-                    .font(Font {
-                        weight: cosmic::iced::font::Weight::Bold,
-                        ..Default::default()
-                    })
+                    .font(cosmic::font::bold())
                     .size(16)
                     .into(),
                 crate::config::UserWidgetStyle::RealNamePrefered => {
                     if !&user.user_realname.is_empty() {
                         column![
                             text(&user.user_realname)
-                                .font(Font {
-                                    weight: cosmic::iced::font::Weight::Bold,
-                                    ..Default::default()
-                                })
+                                .font(cosmic::font::bold())
                                 .size(16),
                             text(&user.username).size(10),
                         ]
                         .into()
                     } else {
                         text(&user.username)
-                            .font(Font {
-                                weight: cosmic::iced::font::Weight::Bold,
-                                ..Default::default()
-                            })
+                            .font(cosmic::font::bold())
                             .size(16)
                             .into()
                     }
