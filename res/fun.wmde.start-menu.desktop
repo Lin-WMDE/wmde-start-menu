@@ -1,5 +1,8 @@
 [Desktop Entry]
 Name=WMDE Start Menu
+Name[uk]=Пуск
+Comment=Search and launch applications, lock the screen, log out and shut down
+Comment[uk]=Пошук і запуск програм, блокування екрана, вихід із сеансу та вимкнення
 Exec=wmde-start-menu-applet
 Terminal=false
 Type=Application
