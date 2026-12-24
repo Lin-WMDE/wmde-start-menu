@@ -6560,7 +6560,6 @@ dependencies = [
  "open",
  "roxmltree 0.20.0",
  "rust-embed",
- "rustix 1.1.6",
  "serde",
  "simple_logger",
  "tokio",
