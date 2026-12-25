@@ -37,14 +37,15 @@
         (
             title: { "": "Menu", "uk": "Меню" },
             rows: [
+                // The value is the side of the application list, so the categories are on the other.
                 Setting(
                     key: "app_menu_position",
                     label: { "": "Categories pane", "uk": "Панель категорій" },
                     control: Choice(items: [
-                        (value: "Left",  label: { "": "On the left",  "uk": "Ліворуч" }),
-                        (value: "Right", label: { "": "On the right", "uk": "Праворуч" }),
+                        (value: "Right", label: { "": "On the left",  "uk": "Ліворуч" }),
+                        (value: "Left",  label: { "": "On the right", "uk": "Праворуч" }),
                     ]),
-                    default: "Left",
+                    default: "Right",
                 ),
                 Setting(
                     key: "user_widget",

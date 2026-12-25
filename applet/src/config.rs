@@ -92,9 +92,9 @@ pub enum HorizontalPosition {
 }
 
 impl Default for HorizontalPosition {
-    // WMDE: categories pane on the LEFT by default. In applet_menu.rs the `Right`
-    // arm renders `row![categories_pane, spacer, app_list]`, i.e. categories first
-    // (left), app list on the right.
+    // WMDE: categories pane on the LEFT by default. The position is that of the app list: in
+    // applet_menu.rs the `Right` arm renders `row![categories_pane, spacer, app_list]`. The
+    // settings page names the side of the categories, see res/applet-settings.
     fn default() -> Self {
         HorizontalPosition::Right
     }
