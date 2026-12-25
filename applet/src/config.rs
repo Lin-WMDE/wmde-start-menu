@@ -105,3 +105,36 @@ pub struct RecentApplication {
     pub app_id: String,
     pub launch_count: u32,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{AppletButtonStyle, HorizontalPosition, UserWidgetStyle};
+
+    const SCHEMA: &str = include_str!("../../res/applet-settings/fun.wmde.start-menu.ron");
+
+    fn schema_default(key: &str) -> &str {
+        let setting = SCHEMA.split_once(&format!("key: \"{key}\"")).unwrap().1;
+        let default = setting.split_once("default: \"").unwrap().1;
+        default.split_once('"').unwrap().0
+    }
+
+    /// Settings shows the default of the schema until the user picks a value, the applet runs
+    /// on the default of the code.
+    #[test]
+    fn schema_and_code_agree_on_the_defaults() {
+        let code = [
+            (
+                "applet_button_style",
+                format!("{:?}", AppletButtonStyle::default()),
+            ),
+            (
+                "app_menu_position",
+                format!("{:?}", HorizontalPosition::default()),
+            ),
+            ("user_widget", format!("{:?}", UserWidgetStyle::default())),
+        ];
+        for (key, default) in code {
+            assert_eq!(schema_default(key), default, "{key}");
+        }
+    }
+}

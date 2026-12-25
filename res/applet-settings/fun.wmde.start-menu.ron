@@ -19,7 +19,7 @@
                         (value: "LabelOnly",    label: { "": "Label only",     "uk": "Лише напис" }),
                         (value: "IconAndLabel", label: { "": "Icon and label", "uk": "Значок і напис" }),
                     ]),
-                    default: "Auto",
+                    default: "IconOnly",
                 ),
                 Setting(
                     key: "button_label",
