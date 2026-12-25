@@ -22,7 +22,8 @@ pub struct ApplicationEntry {
     pub desktop_file_id: String,
     pub icon: Option<IconHandle>,
     pub comment: Option<String>,
-    // WMDE: searched as well - our own apps carry the brand only in Keywords.
+    // WMDE: searched as well - our own apps carry the brand only in Keywords. See `search_words`
+    // for what else is here.
     pub keywords: Vec<String>,
     pub exec: Option<String>,
     pub category: Vec<String>,
@@ -141,7 +142,6 @@ fn get_comment(app: &DesktopEntryData) -> Option<String> {
     None
 }
 
-// WMDE: the localized Keywords, or the plain ones when the entry has none for the locale.
 fn get_keywords(app: &DesktopEntryData) -> Vec<String> {
     if let Some(path) = &app.path {
         let locale = std::env::var("LANG")
@@ -150,17 +150,41 @@ fn get_keywords(app: &DesktopEntryData) -> Vec<String> {
         let desktop_entry = DesktopEntry::from_path(path, Some(locale.as_slice()));
 
         if let Ok(entry) = desktop_entry {
-            return entry
-                .keywords(locale.as_slice())
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|keyword| !keyword.is_empty())
-                .map(|keyword| keyword.into_owned())
-                .collect();
+            return search_words(&entry, locale.as_slice());
         }
     }
 
     Vec::new()
+}
+
+/// WMDE: the words an application is found by besides its name and comment: the localized
+/// Keywords, and what is typed by habit whatever the language of the session - the untranslated
+/// Name and Keywords and the program itself. "term" has to find "Термінал".
+fn search_words(entry: &DesktopEntry, locales: &[String]) -> Vec<String> {
+    let untranslated: &[&str] = &[];
+    let mut words: Vec<String> = Vec::new();
+    for word in entry
+        .keywords(locales)
+        .into_iter()
+        .chain(entry.keywords(untranslated))
+        .flatten()
+        .chain(entry.name(untranslated))
+        .chain(entry.exec().and_then(program_name).map(Into::into))
+    {
+        if !word.is_empty() && !words.iter().any(|known| *known == word) {
+            words.push(word.into_owned());
+        }
+    }
+    words
+}
+
+/// The program of an Exec line, without its directory and without `env` and the variables
+/// set in front of it.
+fn program_name(exec: &str) -> Option<&str> {
+    exec.split_whitespace()
+        .map(|word| word.trim_matches('"'))
+        .find(|word| !word.contains('=') && *word != "env" && !word.ends_with("/env"))
+        .and_then(|program| program.rsplit('/').next())
 }
 
 fn get_is_terminal(app: &DesktopEntryData) -> bool {
@@ -214,6 +238,46 @@ fn get_desktop_file_id(path: Option<&Path>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn words(text: &str, locale: &str) -> Vec<String> {
+        let locales = [locale.to_string()];
+        let entry = DesktopEntry::from_str("/test.desktop", text, Some(&locales)).unwrap();
+        search_words(&entry, &locales)
+    }
+
+    /// The localized Keywords alone hid the terminal from "term".
+    #[test]
+    fn untranslated_words_and_the_program_are_searched() {
+        let terminal = "[Desktop Entry]\nType=Application\nName=Terminal\nName[uk]=Термінал\n\
+            Exec=wmde-term --new %U\nKeywords=Shell;Terminal;WMDE;\n\
+            Keywords[uk]=Оболонка;Термінал;WMDE;\n";
+        assert_eq!(
+            words(terminal, "uk_UA"),
+            [
+                "Оболонка",
+                "Термінал",
+                "WMDE",
+                "Shell",
+                "Terminal",
+                "wmde-term"
+            ]
+        );
+        assert_eq!(
+            words(terminal, "de_DE"),
+            ["Shell", "Terminal", "WMDE", "wmde-term"]
+        );
+    }
+
+    #[test]
+    fn program_name_of_an_exec_line() {
+        assert_eq!(program_name("/usr/bin/foot --server"), Some("foot"));
+        assert_eq!(
+            program_name("env LANG=C A=b \"/opt/My/app\" %f"),
+            Some("app")
+        );
+        assert_eq!(program_name("/usr/bin/env A=b vlc"), Some("vlc"));
+        assert_eq!(program_name(""), None);
+    }
 
     #[test]
     fn desktop_file_id_of_nested_entry() {
