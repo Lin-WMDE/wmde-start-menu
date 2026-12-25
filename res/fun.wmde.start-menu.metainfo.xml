@@ -6,11 +6,9 @@
   <project_group>WMDE</project_group>
   <developer_name>WMDE</developer_name>
   <!-- Forked from championpeak87/cosmic-ext-classic-menu; originally created by Kamil Lihan (k.lihan@outlook.com) -->
-  <update_contact>k.lihan@outlook.com</update_contact>
   <url type="homepage">https://wmde.fun</url>
-  <url type="bugtracker">https://github.com/Lin-WMDE/start-menu/issues</url>
-  <url type="help">https://github.com/Lin-WMDE/start-menu#readme</url>
-  <url type="contact">mailto:k.lihan@outlook.com</url>
+  <url type="bugtracker">https://github.com/Lin-WMDE/wmde-desktop/issues</url>
+  <url type="help">https://github.com/Lin-WMDE/wmde-start-menu#readme</url>
   <name>WMDE Start Menu</name>
   <summary>A launcher applet for the WMDE Desktop</summary>
   <summary xml:lang="cs">Applet spouštěče pro plochu WMDE</summary>
